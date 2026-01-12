@@ -1,0 +1,145 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  PROPERTY_OWNER
+  AGENT
+  HOTEL_OWNER
+  TRAVEL_PARTNER
+  USER
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  phone     String?
+  name      String?
+  role      UserRole @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  properties      Property[]
+  hotels          Hotel[]
+  bookings        Booking[]
+  communityMember CommunityMember?
+}
+
+enum PropertyType {
+  APARTMENT
+  VILLA
+  PLOT
+  COMMERCIAL
+  PG
+}
+
+enum ListingType {
+  SALE
+  RENT
+  LEASE
+}
+
+model Property {
+  id          String       @id @default(uuid())
+  title       String
+  description String
+  price       Decimal
+  type        PropertyType
+  listingType ListingType
+  location    Json // Lat, Lng, Address
+  features    Json // BHK, Amenities
+  images      String[]
+  isVerified  Boolean      @default(false)
+  ownerId     String
+  owner       User         @relation(fields: [ownerId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Hotel {
+  id        String   @id @default(uuid())
+  name      String
+  location  String
+  description String
+  rating    Float    @default(0)
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id])
+  rooms     Room[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Room {
+  id       String    @id @default(uuid())
+  title    String
+  price    Decimal
+  capacity Int
+  hotelId  String
+  hotel    Hotel     @relation(fields: [hotelId], references: [id])
+  bookings Booking[]
+}
+
+model TravelPackage {
+  id          String   @id @default(uuid())
+  title       String
+  destination String
+  duration    Int // Days
+  price       Decimal
+  itinerary   Json
+  inclusions  String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Community {
+  id        String            @id @default(uuid())
+  name      String
+  address   String
+  adminId   String // Admin User ID
+  members   CommunityMember[]
+  visitors  Visitor[]
+  createdAt DateTime          @default(now())
+}
+
+model CommunityMember {
+  id          String    @id @default(uuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id])
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id])
+  role        String // RESIDENT, SECURITY, ADMIN
+}
+
+model Visitor {
+  id          String    @id @default(uuid())
+  name        String
+  phone       String
+  purpose     String
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id])
+  entryTime   DateTime  @default(now())
+  exitTime    DateTime?
+}
+
+model Booking {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  roomId    String?
+  room      Room?    @relation(fields: [roomId], references: [id])
+  startDate DateTime
+  endDate   DateTime
+  status    String // CONFIRMED, PENDING, CANCELLED
+  amount    Decimal
+  createdAt DateTime @default(now())
+}
